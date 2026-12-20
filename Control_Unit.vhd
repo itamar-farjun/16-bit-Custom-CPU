@@ -42,7 +42,7 @@ end Control_Unit;
 
 architecture Behavioral of Control_Unit is
 
--- הגדרת התחנות
+-- FSM state definitions
     type state_type is (Fetch_T0, Fetch_T1, Fetch_T2, Decode, 
                         ALU_T3, ALU_T4, ALU_T5,
                         LOAD_T3, LOAD_T4, LOAD_T5,
@@ -65,10 +65,10 @@ begin
         end if;
     end process;
 
--- התהליך 
+-- Next-state and output logic
     process(Current_State, Opcode, Z_Flag)
     begin
--- איפוס כל הרכיבים
+-- Default: all control signals off
         PC_Out      <= '0';
         Reg_Out     <= '0';
         MDR_Out     <= '0';
@@ -87,7 +87,7 @@ begin
         PC_Inc      <= '0';
         ALU_Op      <= Opcode;
         
-        Next_State  <= Fetch_T0; -- ברירת מחדל
+        Next_State  <= Fetch_T0; -- default
 
         case Current_State is
             
@@ -114,7 +114,7 @@ begin
             -- Decode
             -- ==========================================
             when Decode =>
-            -- ALU בין 0000 לבין 0101
+            -- ALU instructions: opcodes 0000 to 0101
                 if Opcode = "0000" or Opcode = "0001" or Opcode = "0010" or 
                    Opcode = "0011" or Opcode = "0100" or Opcode = "0101" then 
                     Next_State <= ALU_T3;
@@ -128,7 +128,7 @@ begin
                     Next_State <= JMP_T3;
                 elsif Opcode = "1101" then 
                     Next_State <= JZ_T3;
-                elsif Opcode = "1111" then -- פקודת העצירה
+                elsif Opcode = "1111" then -- HALT instruction
                     Next_State <= HALT_T3;
                 else
                     Next_State <= Fetch_T0;
@@ -148,7 +148,7 @@ begin
                 Next_State <= ALU_T5;
                 
             when ALU_T5 =>
-                ALU_Op <= Opcode; -- בתוך הALU ייקבע איזה פעולה לבצע , ושם היא תתבצע
+                ALU_Op <= Opcode; -- the ALU decodes the opcode and performs the operation
                 ALU_Out <= '1';
                 Reg_Write <= '1';
                 Next_State <= Fetch_T0;
@@ -189,7 +189,7 @@ begin
                 Next_State <= Fetch_T0;
                 
             -- ==========================================
-            -- LDI פעולה מיידית
+            -- LDI (load immediate)
             -- ==========================================
             when LDI_T3 =>
                 IR_Out_Imm <= '1';
@@ -197,7 +197,7 @@ begin
                 Next_State <= Fetch_T0;
                 
             -- ==========================================
-            -- JMP פעולה מיידית
+            -- JMP (unconditional jump)
             -- ==========================================
             when JMP_T3 =>
                 IR_Out_Addr <= '1';
@@ -205,22 +205,22 @@ begin
                 Next_State <= Fetch_T0;
                 
             -- ==========================================
-            -- JZ פעולה מיידית
+            -- JZ (jump if zero)
             -- ==========================================
             when JZ_T3 =>
                 if Z_Flag = '1' then
                     IR_Out_Addr <= '1';
                     PC_In <= '1';
                 end if;
-                -- אם ה-Z הוא 0, הלוגיקה פשוט לא תדליק כלום, והפקודה תסתיים
+                -- if Z = 0, no signals are asserted and the instruction ends
                 Next_State <= Fetch_T0;
             -- ==========================================
-            -- HALT (עצירה מוחלטת)
+            -- HALT (stop execution)
             -- ==========================================
             when HALT_T3 =>
                 Next_State <= HALT_T3;   
             -- ==========================================
-            -- הגנת ברירת מחדל
+            -- default protection
             -- ==========================================
             when others =>
                 Next_State <= Fetch_T0;
