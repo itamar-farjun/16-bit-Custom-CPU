@@ -23,7 +23,7 @@ end CPU_TopLevel;
 architecture Structural of CPU_TopLevel is
 
     -- ==========================================
-    -- 1. Component Declarations (הצהרות תואמות 100%)
+    -- 1. Component Declarations (must match the entity ports exactly)
     -- ==========================================
     component PC_reg
         Port ( clk         : in STD_LOGIC;
@@ -84,7 +84,7 @@ architecture Structural of CPU_TopLevel is
     end component;
 
     -- ==========================================
-    -- 2. Signals (חוטים פנימיים שרצים על לוח האם)
+    -- 2. Signals (internal wires of the datapath)
     -- ==========================================
     signal Data_Bus : STD_LOGIC_VECTOR(15 downto 0);
     
@@ -117,7 +117,7 @@ architecture Structural of CPU_TopLevel is
 begin
 
     -- ==========================================
-    -- 3. Port Maps (הלחמות הרכיבים לפי השמות המקוריים)
+    -- 3. Port Maps (component instantiation)
     -- ==========================================
     
     U_PC : PC_reg
@@ -133,7 +133,7 @@ begin
     U_MAR : Reg_16bit
     port map (
         clk      => clk,
-        reset    => reset,            -- הוסף חיבור איפוס
+        reset    => reset,            -- reset connection added
         load     => ctrl_MAR_In,
         data_in  => Data_Bus,      
         data_out => MAR_Out_Val     
@@ -177,10 +177,10 @@ begin
 
     U_ALU : ALU
     port map (
-        A_in    => ALU_A_Val,         -- תוקן מ-A
-        B_in    => ALU_B_Val,         -- תוקן מ-B
+        A_in    => ALU_A_Val,         -- renamed from A
+        B_in    => ALU_B_Val,         -- renamed from B
         ALU_Op  => ALU_Op_Wire,
-        ALU_Out => ALU_Out_Val,       -- תוקן מ-Result
+        ALU_Out => ALU_Out_Val,       -- renamed from Result
         Z_Flag  => Z_Flag_Wire
     );
 
@@ -220,9 +220,9 @@ begin
     );
 
     -- ==========================================
-    -- 4.  ניתוב חוטים ומרבבים
+    -- 4. Wiring and multiplexers
     -- ==========================================
-    -- לוגיקת בחירת הכתובת לארון הרגיסטרים
+    -- Register file address select logic
     Reg_Sel <= '1' when (ctrl_B_In = '1') else 
                '1' when (ctrl_Reg_Write = '1' and 
                         (IR_Full_Val(15 downto 12) = "0000" or 
