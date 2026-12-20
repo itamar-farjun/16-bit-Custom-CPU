@@ -26,18 +26,18 @@ architecture Behavioral of CPU_TB is
         );
     end component;
 
-    -- כבלי החשמל (שעון ואיפוס) מקבלים אפס התחלתי כדי לא להיות באוויר
+    -- Clock and reset start at 0 so they are never undefined
     signal tb_clk          : STD_LOGIC := '0';
     signal tb_reset        : STD_LOGIC := '0';
     
-    -- כבלי התקשורת לזיכרון
+    -- Memory interface signals
     signal tb_Mem_Addr     : STD_LOGIC_VECTOR(15 downto 0);
     signal tb_Mem_Data_In  : STD_LOGIC_VECTOR(15 downto 0) := (others => '0');
     signal tb_Mem_Data_Out : STD_LOGIC_VECTOR(15 downto 0);
     signal tb_Mem_Read_Pin : STD_LOGIC;
     signal tb_Mem_Write_Pin: STD_LOGIC;
 
-    -- הגדרת קבוע זמן עבור השעון (נוח מאוד כדי לשנות את התדר בהמשך)
+    -- Clock period constant (makes it easy to change the frequency later)
     constant CLK_PERIOD : time := 10 ns;
     
     type ram_type is array (0 to 31) of STD_LOGIC_VECTOR(15 downto 0);
