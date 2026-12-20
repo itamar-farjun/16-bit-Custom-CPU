@@ -27,15 +27,15 @@ architecture Behavioral of cpu_fpga_top is
     signal mem_addr_wire : STD_LOGIC_VECTOR(15 downto 0);
     signal mem_read_wire : STD_LOGIC;
     
-    -- הזיכרון שלנו (ROM) המכיל את התוכנית
+    -- Program ROM
     type memory_array is array (0 to 15) of STD_LOGIC_VECTOR(15 downto 0);
 signal my_memory : memory_array := (
-        0 => x"A100", -- LDI R1, 0 (נכניס 0 לרגיסטר הראשון)
-        1 => x"A200", -- LDI R2, 0 (נכניס 0 לרגיסטר השני)
-        2 => x"0120", -- ADD R1, R2 (0 + 0 = 0. כאן ה-Z_Flag אמור להידלק!)
-        3 => x"D005", -- JZ 5 (קפוץ לכתובת 5 *רק* אם דגל האפס דלוק)
-        4 => x"A209", -- מלכודת! LDI R2, 9 (אם המעבד לא קפץ, הוא ייפול לכאן)
-        5 => x"F000", -- HALT (נחיתה ועצירה)
+        0 => x"A100", -- LDI R1, 0 (load 0 into the first register)
+        1 => x"A200", -- LDI R2, 0 (load 0 into the second register)
+        2 => x"0120", -- ADD R1, R2 (0 + 0 = 0, so Z_Flag should be set here)
+        3 => x"D005", -- JZ 5 (jump to address 5 only if the zero flag is set)
+        4 => x"A209", -- Trap: LDI R2, 9 (reached only if the jump failed)
+        5 => x"F000", -- HALT (stop)
         others => x"0000"
     );
 
@@ -43,7 +43,7 @@ signal my_memory : memory_array := (
 
 begin
 
-    -- שליפת הנתון מהזיכרון לפי הכתובת שהמעבד מבקש
+    -- Read the ROM word at the address requested by the CPU
     data_from_memory <= my_memory(to_integer(unsigned(mem_addr_wire(3 downto 0)))) when mem_read_wire = '1' else x"0000";
 
     U_CPU: CPU_TopLevel
@@ -51,9 +51,9 @@ begin
         clk          => clk_100mhz,
         reset        => reset,
         Mem_Addr     => mem_addr_wire,
-        Mem_Data_In  => data_from_memory, -- כעת המעבד מחובר לזיכרון האמיתי
+        Mem_Data_In  => data_from_memory, -- CPU connected to the program ROM
         Mem_Data_Out => open,
-        Mem_Read_Pin => mem_read_wire,    -- חיווטנו את פין הקריאה
+        Mem_Read_Pin => mem_read_wire,    -- memory read enable
         Mem_Write_Pin=> open
     );
 
